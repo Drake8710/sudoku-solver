@@ -48,8 +48,8 @@ public final class MainWindow extends JFrame {
         try { BufferedImage image = javax.imageio.ImageIO.read(file); if (image != null) { Image scaled = image.getScaledInstance(340, 340, Image.SCALE_SMOOTH); preview.setIcon(new ImageIcon(scaled)); preview.setText(""); } }
         catch (Exception ignored) { }
         new SwingWorker<Board,Void>() {
-            @Override protected Board doInBackground() throws Exception { Board puzzle = reader.read(Path.of(file.toURI())); int clueCount = puzzle.clues(); Optional<Board> answer = solver.solve(puzzle); if (answer.isEmpty()) throw new IllegalArgumentException("The detected digits do not form a valid Sudoku puzzle."); solvedClues = clueCount; return answer.get(); }
             private int solvedClues;
+            @Override protected Board doInBackground() throws Exception { Board puzzle = reader.read(Path.of(file.toURI())); int clueCount = puzzle.clues(); Optional<Board> answer = solver.solve(puzzle); if (answer.isEmpty()) throw new IllegalArgumentException("The detected digits do not form a valid Sudoku puzzle."); solvedClues = clueCount; return answer.get(); }
             @Override protected void done() { upload.setEnabled(true); try { Board solved = get(); grid.setBoard(solved); status.setText("Solved. " + solvedClues + " digits were recognized from the image."); } catch (Exception ex) { Throwable cause = ex.getCause() == null ? ex : ex.getCause(); status.setText("Could not solve this image."); JOptionPane.showMessageDialog(MainWindow.this,cause.getMessage(),"Unable to solve puzzle",JOptionPane.WARNING_MESSAGE); } }
         }.execute();
     }
