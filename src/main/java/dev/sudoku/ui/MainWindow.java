@@ -36,7 +36,7 @@ public final class MainWindow extends JFrame {
         status.setForeground(new Color(71,85,105)); status.setFont(new Font("SansSerif",Font.PLAIN,13)); root.add(status,BorderLayout.SOUTH);
     }
     private JPanel card(String caption) {
-        JPanel panel = new JPanel(new BorderLayout(0,14)); panel.setBackground(Color.WHITE); panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(226,232,240)),BorderFactory.createEmptyBorder(18,18,18,18));
+        JPanel panel = new JPanel(new BorderLayout(0,14)); panel.setBackground(Color.WHITE); panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(226,232,240)),BorderFactory.createEmptyBorder(18,18,18,18)));
         JLabel label = new JLabel(caption); label.setFont(new Font("SansSerif",Font.BOLD,11)); label.setForeground(new Color(100,116,139)); panel.add(label,BorderLayout.NORTH); return panel;
     }
     private void chooseImage() {
