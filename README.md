@@ -50,6 +50,45 @@ sudo dnf install java-17-openjdk-devel maven tesseract tesseract-langpack-eng
 
 For other Linux distributions, install OpenJDK 17+, Maven, and Tesseract from your distribution's package manager. See the [Tesseract installation guide](https://github.com/tesseract-ocr/tessdoc/blob/main/Installation.md) for additional distribution notes.
 
+### Add Java, Maven, and Tesseract to PATH
+
+Most package managers add their commands to PATH automatically. If a command is not found, add the executable folders below. Set `JAVA_HOME` to the JDK folder itself (the folder that contains `bin`), and add its `bin` folder to PATH. For Maven, add its `bin` folder. For Tesseract, add the folder containing the `tesseract` executable. Keep the folders for the versions you want to use, and add new version folders when you upgrade.
+
+**Windows:** Open Start, search for **Edit environment variables for your account**, then choose **Environment Variables**. Under **User variables**, create or update:
+
+- `JAVA_HOME` — your JDK folder, for example `C:\Program Files\Eclipse Adoptium\jdk-17...`
+- `MAVEN_HOME` — your extracted Maven folder, for example `C:\tools\apache-maven`
+
+Edit the user `Path` variable and add each as a separate entry:
+
+```text
+%JAVA_HOME%\bin
+%MAVEN_HOME%\bin
+C:\Program Files\Tesseract-OCR
+```
+
+Use the actual versioned JDK/Maven folders on your computer. Do not replace the existing `Path` value; add entries to it. Close and reopen PowerShell or Windows Terminal after saving.
+
+**macOS:** Homebrew puts `java`, `mvn`, and `tesseract` in its `bin` folder. If `brew` is already available, add these lines to `~/.zprofile` (the default login shell is zsh):
+
+```sh
+eval "$(brew shellenv)"
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export PATH="$JAVA_HOME/bin:$(brew --prefix)/bin:$PATH"
+```
+
+Then open a new Terminal window or load the settings with `source ~/.zprofile`. Homebrew's `shellenv` line adds its install prefix to PATH; the `JAVA_HOME` line selects the Temurin 17 JDK.
+
+**Linux:** Packages installed with `apt` or `dnf` normally put `java`, `javac`, `mvn`, and `tesseract` in `/usr/bin`, which is already on PATH. For a manually unpacked JDK or Maven, add the actual versioned directories to your shell startup file (`~/.profile`, `~/.bashrc`, or `~/.zshrc`). For example:
+
+```sh
+export JAVA_HOME="/path/to/jdk-17"
+export MAVEN_HOME="/path/to/apache-maven"
+export PATH="$JAVA_HOME/bin:$MAVEN_HOME/bin:/path/to/tesseract:$PATH"
+```
+
+Replace the example paths with the directories on your system. If Tesseract came from your distribution's package manager, omit `/path/to/tesseract` because its executable is already in `/usr/bin`.
+
 ### Verify the installations
 
 Open a new terminal and run:
