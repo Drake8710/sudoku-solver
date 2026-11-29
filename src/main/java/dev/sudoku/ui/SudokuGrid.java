@@ -18,22 +18,23 @@ public final class SudokuGrid extends JPanel {
         // Create one label for every row and column intersection.
         for (int r = 0; r < 9; r++) {
             for (int c = 0; c < 9; c++) {
-            // Center digits and give them a consistent font size.
+                // Center digits and give them a consistent font size.
                 JLabel label = new JLabel("", SwingConstants.CENTER);
                 label.setFont(new Font("SansSerif", Font.PLAIN, 22));
                 label.setOpaque(true);
-            // Alternate subtle backgrounds by 3-by-3 box to make Sudoku regions easier to scan.
+                // Alternate subtle backgrounds by 3-by-3 box to make Sudoku regions easier to scan.
                 label.setBackground(((r / 3 + c / 3) % 2 == 0) ? Color.WHITE : new Color(248, 250, 252));
-            // Use a dark foreground for readable digits.
+                // Use a dark foreground for readable digits.
                 label.setForeground(new Color(15, 23, 42));
-            // Draw thin cell borders and thicker separators between 3-by-3 boxes.
+                // Draw thick horizontal rules above rows 3 and 6, between the 3-by-3 bands.
+                // Draw thick vertical rules left of columns 3 and 6, between the box columns.
                 label.setBorder(BorderFactory.createMatteBorder(
-                        r % 3 == 2 && r < 8 ? 2 : 0,
+                        r % 3 == 0 && r > 0 ? 2 : 0,
                         c % 3 == 0 && c > 0 ? 2 : 0,
                         1,
                         1,
                         new Color(203, 213, 225)));
-            // Store the label at its coordinates before adding it to the Swing grid.
+                // Store the label at its coordinates before adding it to the Swing grid.
                 labels[r][c] = label;
                 add(label);
             }
