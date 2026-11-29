@@ -120,7 +120,7 @@ mvn package
 java -jar target/sudoku-solver-1.0.0.jar
 ```
 
-Use **Upload puzzle image** to select a PNG, JPEG, or BMP image. The grid should be straight-on, fully visible, and high contrast. OCR is done cell by cell; check the image quality if recognition fails.
+Use **Upload puzzle image** to select a PNG, JPEG, or BMP image. The grid should be straight-on, fully visible, and high contrast. The reader first analyzes the full image, then retries cell by cell if it recognizes too few clues.
 
 ## Build a native installer
 
@@ -149,3 +149,7 @@ Tesseract is installed separately and must be present on the machine running the
 ## Design
 
 The code keeps UI, puzzle data, OCR, and solving separate. `PuzzleReader` and `SudokuSolver` are replaceable strategies (Strategy pattern); `TesseractPuzzleReader` adapts the external OCR process to the app (Adapter); `Board` is an immutable value object. The solver uses recursive backtracking with a most-constrained-cell heuristic. These boundaries support single responsibility and dependency inversion without adding framework overhead.
+
+## Source code documentation
+
+Java classes and methods include Javadoc, with inline comments explaining the important statements. See [the Java code guide](docs/CODE_GUIDE.md) for an execution-order walkthrough of each class and method.

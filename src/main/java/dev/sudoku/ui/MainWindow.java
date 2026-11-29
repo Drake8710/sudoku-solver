@@ -5,52 +5,212 @@ import dev.sudoku.ocr.PuzzleReader;
 import dev.sudoku.ocr.TesseractPuzzleReader;
 import dev.sudoku.solver.BacktrackingSolver;
 import dev.sudoku.solver.SudokuSolver;
-import javax.swing.*;
+
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingWorker;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.Optional;
 
+/** Main desktop window that coordinates image selection, OCR, solving, and result display. */
 public final class MainWindow extends JFrame {
+    /** Abstraction keeps the window independent of a specific OCR implementation. */
     private final PuzzleReader reader = new TesseractPuzzleReader();
+    /** Solver strategy is separate from UI and image recognition. */
     private final SudokuSolver solver = new BacktrackingSolver();
+    /** Component responsible only for displaying a 9-by-9 result board. */
     private final SudokuGrid grid = new SudokuGrid();
+    /** Preview area displays the selected image or initial upload prompt. */
     private final JLabel preview = new JLabel("Choose a puzzle image to begin", SwingConstants.CENTER);
+    /** Status text reports what the user should do or what the app completed. */
     private final JLabel status = new JLabel("Upload a clear image of a 9 × 9 Sudoku puzzle.");
+    /** Upload button starts the file selection and processing workflow. */
     private final JButton upload = new JButton("  Upload puzzle image  ");
+
+    /** Creates and lays out the main application window. */
     public MainWindow() {
-        super("Sudoku Solver"); setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE); setMinimumSize(new Dimension(900, 620)); setSize(1000, 680); setLocationRelativeTo(null);
-        getContentPane().setBackground(new Color(248,250,252)); setLayout(new BorderLayout());
-        JPanel root = new JPanel(new BorderLayout(0, 18)); root.setOpaque(false); root.setBorder(BorderFactory.createEmptyBorder(26,32,24,32)); add(root);
-        JLabel title = new JLabel("Sudoku Solver"); title.setFont(new Font("SansSerif", Font.BOLD, 27)); title.setForeground(new Color(15,23,42));
-        JLabel subtitle = new JLabel("Turn a puzzle photo into a solution."); subtitle.setForeground(new Color(100,116,139));
-        JPanel heading = new JPanel(new GridLayout(2,1,0,5)); heading.setOpaque(false); heading.add(title); heading.add(subtitle); root.add(heading, BorderLayout.NORTH);
-        JPanel content = new JPanel(new GridLayout(1,2,24,0)); content.setOpaque(false); root.add(content, BorderLayout.CENTER);
-        JPanel left = card("PUZZLE IMAGE"); left.setLayout(new BorderLayout(0,14)); preview.setForeground(new Color(100,116,139)); preview.setBackground(Color.WHITE); preview.setOpaque(true); preview.setBorder(BorderFactory.createDashedBorder(new Color(203,213,225),1,5,3,true));
-        upload.setFocusPainted(false); upload.setFont(new Font("SansSerif",Font.BOLD,14)); upload.setForeground(Color.WHITE); upload.setBackground(new Color(37,99,235)); upload.setBorder(BorderFactory.createEmptyBorder(13,18,13,18)); upload.addActionListener(e -> chooseImage());
-        JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT,0,0)); buttonRow.setOpaque(false); buttonRow.add(upload);
-        left.add(preview,BorderLayout.CENTER); left.add(buttonRow,BorderLayout.SOUTH); content.add(left);
-        JPanel right = card("SOLUTION"); right.setLayout(new BorderLayout(0,12)); right.add(grid,BorderLayout.CENTER); content.add(right);
-        status.setForeground(new Color(71,85,105)); status.setFont(new Font("SansSerif",Font.PLAIN,13)); root.add(status,BorderLayout.SOUTH);
+        // Set native window title, close behavior, starting size, and centered position.
+        super("Sudoku Solver");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setMinimumSize(new Dimension(900, 620));
+        setSize(1000, 680);
+        setLocationRelativeTo(null);
+        // Use a light app background and place the main content in a border layout.
+        getContentPane().setBackground(new Color(248, 250, 252));
+        setLayout(new BorderLayout());
+
+        // Create the padded root panel that holds the heading, two cards, and status line.
+        JPanel root = new JPanel(new BorderLayout(0, 18));
+        root.setOpaque(false);
+        root.setBorder(BorderFactory.createEmptyBorder(26, 32, 24, 32));
+        add(root);
+
+        // Build the title and subtitle as a vertically stacked heading.
+        JLabel title = new JLabel("Sudoku Solver");
+        title.setFont(new Font("SansSerif", Font.BOLD, 27));
+        title.setForeground(new Color(15, 23, 42));
+        JLabel subtitle = new JLabel("Turn a puzzle photo into a solution.");
+        subtitle.setForeground(new Color(100, 116, 139));
+        JPanel heading = new JPanel(new GridLayout(2, 1, 0, 5));
+        heading.setOpaque(false);
+        heading.add(title);
+        heading.add(subtitle);
+        root.add(heading, BorderLayout.NORTH);
+
+        // Divide the center into matching puzzle-image and solution cards.
+        JPanel content = new JPanel(new GridLayout(1, 2, 24, 0));
+        content.setOpaque(false);
+        root.add(content, BorderLayout.CENTER);
+
+        // Prepare the left card and its upload preview area.
+        JPanel left = card("PUZZLE IMAGE");
+        left.setLayout(new BorderLayout(0, 14));
+        preview.setForeground(new Color(100, 116, 139));
+        preview.setBackground(Color.WHITE);
+        preview.setOpaque(true);
+        preview.setBorder(BorderFactory.createDashedBorder(new Color(203, 213, 225), 1, 5, 3, true));
+
+        // Style the upload button and route clicks into the file chooser workflow.
+        upload.setFocusPainted(false);
+        upload.setFont(new Font("SansSerif", Font.BOLD, 14));
+        upload.setForeground(Color.WHITE);
+        upload.setBackground(new Color(37, 99, 235));
+        upload.setBorder(BorderFactory.createEmptyBorder(13, 18, 13, 18));
+        upload.addActionListener(event -> chooseImage());
+        JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        buttonRow.setOpaque(false);
+        buttonRow.add(upload);
+        left.add(preview, BorderLayout.CENTER);
+        left.add(buttonRow, BorderLayout.SOUTH);
+        content.add(left);
+
+        // Place the Sudoku board in the right card so successful work is shown beside the photo.
+        JPanel right = card("SOLUTION");
+        right.setLayout(new BorderLayout(0, 12));
+        right.add(grid, BorderLayout.CENTER);
+        content.add(right);
+
+        // Style and position the shared status message at the bottom of the root panel.
+        status.setForeground(new Color(71, 85, 105));
+        status.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        root.add(status, BorderLayout.SOUTH);
     }
+
+    /**
+     * Creates a white card with a small uppercase caption.
+     *
+     * @param caption text displayed at the card's top edge
+     * @return configured card panel for the main window layout
+     */
     private JPanel card(String caption) {
-        JPanel panel = new JPanel(new BorderLayout(0,14)); panel.setBackground(Color.WHITE); panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(226,232,240)),BorderFactory.createEmptyBorder(18,18,18,18)));
-        JLabel label = new JLabel(caption); label.setFont(new Font("SansSerif",Font.BOLD,11)); label.setForeground(new Color(100,116,139)); panel.add(label,BorderLayout.NORTH); return panel;
+        // Create a card with a white background and space between its caption and content.
+        JPanel panel = new JPanel(new BorderLayout(0, 14));
+        panel.setBackground(Color.WHITE);
+        // Combine a subtle outline with interior padding.
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(226, 232, 240)),
+                BorderFactory.createEmptyBorder(18, 18, 18, 18)));
+
+        // Add the card caption in small, muted bold text.
+        JLabel label = new JLabel(caption);
+        label.setFont(new Font("SansSerif", Font.BOLD, 11));
+        label.setForeground(new Color(100, 116, 139));
+        panel.add(label, BorderLayout.NORTH);
+        return panel;
     }
+
+    /** Opens a file chooser and starts processing if the user selects an image. */
     private void chooseImage() {
-        JFileChooser chooser = new JFileChooser(); chooser.setDialogTitle("Choose a Sudoku image"); chooser.setFileFilter(new FileNameExtensionFilter("Image files (PNG, JPG, BMP)","png","jpg","jpeg","bmp"));
-        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) process(chooser.getSelectedFile());
+        // Limit the chooser to image formats supported by the upload workflow.
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Choose a Sudoku image");
+        chooser.setFileFilter(new FileNameExtensionFilter("Image files (PNG, JPG, BMP)", "png", "jpg", "jpeg", "bmp"));
+        // Do nothing when the user cancels; otherwise hand the selected file to processing.
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            process(chooser.getSelectedFile());
+        }
     }
+
+    /**
+     * Updates the preview and runs image recognition and solving in a background worker.
+     *
+     * @param file image selected by the user
+     */
     private void process(File file) {
-        upload.setEnabled(false); grid.clear(); status.setText("Reading the puzzle and finding a solution…");
-        try { BufferedImage image = javax.imageio.ImageIO.read(file); if (image != null) { Image scaled = image.getScaledInstance(340, 340, Image.SCALE_SMOOTH); preview.setIcon(new ImageIcon(scaled)); preview.setText(""); } }
-        catch (Exception ignored) { }
-        new SwingWorker<Board,Void>() {
+        // Prevent duplicate uploads while the current puzzle is being processed.
+        upload.setEnabled(false);
+        // Clear a prior answer and report progress to the user.
+        grid.clear();
+        status.setText("Reading the puzzle and finding a solution…");
+
+        try {
+            // Load and scale a preview without changing the original image used by OCR.
+            BufferedImage image = javax.imageio.ImageIO.read(file);
+            if (image != null) {
+                Image scaled = image.getScaledInstance(340, 340, Image.SCALE_SMOOTH);
+                preview.setIcon(new ImageIcon(scaled));
+                preview.setText("");
+            }
+        } catch (Exception ignored) {
+            // The OCR reader will show the useful error if the file cannot be decoded.
+        }
+
+        // Run slow image processing away from Swing's event thread so the window stays responsive.
+        new SwingWorker<Board, Void>() {
+            /** Number of clues recognized; shown after a successful result is displayed. */
             private int solvedClues;
-            @Override protected Board doInBackground() throws Exception { Board puzzle = reader.read(Path.of(file.toURI())); int clueCount = puzzle.clues(); Optional<Board> answer = solver.solve(puzzle); if (answer.isEmpty()) throw new IllegalArgumentException("The detected digits do not form a valid Sudoku puzzle."); solvedClues = clueCount; return answer.get(); }
-            @Override protected void done() { upload.setEnabled(true); try { Board solved = get(); grid.setBoard(solved); status.setText("Solved. " + solvedClues + " digits were recognized from the image."); } catch (Exception ex) { Throwable cause = ex.getCause() == null ? ex : ex.getCause(); status.setText("Could not solve this image."); JOptionPane.showMessageDialog(MainWindow.this,cause.getMessage(),"Unable to solve puzzle",JOptionPane.WARNING_MESSAGE); } }
+
+            /** Performs OCR and solving on the worker thread. */
+            @Override
+            protected Board doInBackground() throws Exception {
+                // Convert the selected file to a path and extract the puzzle clues.
+                Board puzzle = reader.read(Path.of(file.toURI()));
+                int clueCount = puzzle.clues();
+                // Ask the solver strategy to find a complete board.
+                Optional<Board> answer = solver.solve(puzzle);
+                // Treat an empty result as an invalid or unsolvable set of recognized clues.
+                if (answer.isEmpty()) {
+                    throw new IllegalArgumentException("The detected digits do not form a valid Sudoku puzzle.");
+                }
+                solvedClues = clueCount;
+                return answer.get();
+            }
+
+            /** Updates Swing components after background processing finishes. */
+            @Override
+            protected void done() {
+                // Re-enable upload whether processing succeeds or fails.
+                upload.setEnabled(true);
+                try {
+                    // Retrieve the worker result, show it, and report how many clues OCR found.
+                    Board solved = get();
+                    grid.setBoard(solved);
+                    status.setText("Solved. " + solvedClues + " digits were recognized from the image.");
+                } catch (Exception exception) {
+                    // SwingWorker wraps background failures; unwrap them for a readable dialog.
+                    Throwable cause = exception.getCause() == null ? exception : exception.getCause();
+                    status.setText("Could not solve this image.");
+                    JOptionPane.showMessageDialog(MainWindow.this, cause.getMessage(),
+                            "Unable to solve puzzle", JOptionPane.WARNING_MESSAGE);
+                }
+            }
         }.execute();
     }
 }
