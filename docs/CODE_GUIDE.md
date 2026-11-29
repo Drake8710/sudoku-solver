@@ -51,8 +51,8 @@ entry point.
 2. The content pane and root panel establish the background, padding, and main `BorderLayout`.
 3. `title`, `subtitle`, and `heading` create a two-row heading and add it to the top of the root.
 4. `content` creates two equal columns for the puzzle image and solution.
-5. The left card receives the preview label and a styled upload button. Its action listener calls
-   `chooseImage()` when clicked.
+5. The left card receives the preview label, upload button, and neutral Clear button. The upload
+   listener calls `chooseImage()`; the Clear listener calls `clearPuzzle()`.
 6. The right card receives the `SudokuGrid` component.
 7. The status label is styled and added to the bottom of the root panel.
 
@@ -69,6 +69,15 @@ entry point.
 2. A filename filter limits visible choices to PNG, JPG/JPEG, and BMP images.
 3. If the user approves a selection, the chosen `File` is passed to `process`; canceling does
    nothing.
+
+### `clearPuzzle()`
+
+1. `grid.clear()` blanks all 81 solution cells.
+2. `preview.setIcon(null)` removes the currently displayed photo.
+3. `preview.setText(INITIAL_PREVIEW_TEXT)` restores the initial upload prompt.
+4. `status.setText(INITIAL_STATUS_TEXT)` restores the startup status message.
+5. The Clear control is disabled while a background solve is active, so a completed worker cannot
+   repopulate the grid after a reset.
 
 ### `process(File file)`
 
