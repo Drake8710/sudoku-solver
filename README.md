@@ -120,7 +120,7 @@ mvn package
 java -jar target/sudoku-solver-1.0.0.jar
 ```
 
-Use **Upload puzzle image** to select a PNG, JPEG, or BMP image. The grid should be straight-on, fully visible, and high contrast. The reader first analyzes the full image, then retries cell by cell if it recognizes too few clues.
+Use **Upload puzzle image** to select a PNG, JPEG, or BMP image. The app previews the selected image but waits for you to click **Solve** before it starts OCR and solving. The grid should be straight-on, fully visible, and high contrast. The reader first analyzes the full image, then retries cell by cell if it recognizes too few clues.
 
 ## Build a native installer
 

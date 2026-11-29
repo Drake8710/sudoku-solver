@@ -41,8 +41,12 @@ public final class MainWindow extends JFrame {
     private final JLabel preview = new JLabel("Choose a puzzle image to begin", SwingConstants.CENTER);
     /** Status text reports what the user should do or what the app completed. */
     private final JLabel status = new JLabel("Upload a clear image of a 9 × 9 Sudoku puzzle.");
-    /** Upload button starts the file selection and processing workflow. */
+    /** Upload button selects and previews an image without starting OCR. */
     private final JButton upload = new JButton("  Upload puzzle image  ");
+    /** Solve button starts OCR and solving after an image has been selected. */
+    private final JButton solve = new JButton("Solve");
+    /** Currently selected image, or null until the user chooses one. */
+    private File selectedFile;
 
     /** Creates and lays out the main application window. */
     public MainWindow() {
@@ -94,9 +98,21 @@ public final class MainWindow extends JFrame {
         upload.setBackground(new Color(37, 99, 235));
         upload.setBorder(BorderFactory.createEmptyBorder(13, 18, 13, 18));
         upload.addActionListener(event -> chooseImage());
-        JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        // Style Solve as a secondary action and keep it unavailable before an image is selected.
+        solve.setFocusPainted(false);
+        solve.setFont(new Font("SansSerif", Font.BOLD, 14));
+        solve.setForeground(Color.WHITE);
+        solve.setBackground(new Color(22, 163, 74));
+        solve.setBorder(BorderFactory.createEmptyBorder(13, 24, 13, 24));
+        solve.setEnabled(false);
+        solve.addActionListener(event -> {
+            if (selectedFile != null) process(selectedFile);
+        });
+        // Place both actions in a row under the image preview.
+        JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         buttonRow.setOpaque(false);
         buttonRow.add(upload);
+        buttonRow.add(solve);
         left.add(preview, BorderLayout.CENTER);
         left.add(buttonRow, BorderLayout.SOUTH);
         content.add(left);
@@ -136,15 +152,47 @@ public final class MainWindow extends JFrame {
         return panel;
     }
 
-    /** Opens a file chooser and starts processing if the user selects an image. */
+    /** Opens a file chooser and previews a selected image without solving it. */
     private void chooseImage() {
         // Limit the chooser to image formats supported by the upload workflow.
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Choose a Sudoku image");
         chooser.setFileFilter(new FileNameExtensionFilter("Image files (PNG, JPG, BMP)", "png", "jpg", "jpeg", "bmp"));
-        // Do nothing when the user cancels; otherwise hand the selected file to processing.
+        // Do nothing when the user cancels; otherwise remember and preview the selected file.
         if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-            process(chooser.getSelectedFile());
+            selectImage(chooser.getSelectedFile());
+        }
+    }
+
+    /**
+     * Stores a selected image, updates its preview, and enables the explicit Solve action.
+     *
+     * @param file image selected by the user
+     */
+    private void selectImage(File file) {
+        // Keep the file for the Solve action and discard an answer from any previous image.
+        selectedFile = file;
+        grid.clear();
+        solve.setEnabled(true);
+        preview.setIcon(null);
+        preview.setText("Loading image preview…");
+
+        try {
+            // Display a scaled preview while preserving the original file for OCR.
+            BufferedImage image = javax.imageio.ImageIO.read(file);
+            if (image == null) {
+                preview.setText("Preview unavailable");
+            } else {
+                Image scaled = image.getScaledInstance(340, 340, Image.SCALE_SMOOTH);
+                preview.setIcon(new ImageIcon(scaled));
+                preview.setText("");
+            }
+            // Tell the user that OCR will wait until Solve is clicked.
+            status.setText("Image ready. Click Solve when you are ready.");
+        } catch (Exception exception) {
+            // Keep the selected file available so Solve can show the reader's detailed error.
+            preview.setText("Preview unavailable");
+            status.setText("Image selected. Click Solve to try reading it.");
         }
     }
 
@@ -154,23 +202,12 @@ public final class MainWindow extends JFrame {
      * @param file image selected by the user
      */
     private void process(File file) {
-        // Prevent duplicate uploads while the current puzzle is being processed.
+        // Prevent duplicate uploads and solve requests while OCR and search are running.
         upload.setEnabled(false);
+        solve.setEnabled(false);
         // Clear a prior answer and report progress to the user.
         grid.clear();
         status.setText("Reading the puzzle and finding a solution…");
-
-        try {
-            // Load and scale a preview without changing the original image used by OCR.
-            BufferedImage image = javax.imageio.ImageIO.read(file);
-            if (image != null) {
-                Image scaled = image.getScaledInstance(340, 340, Image.SCALE_SMOOTH);
-                preview.setIcon(new ImageIcon(scaled));
-                preview.setText("");
-            }
-        } catch (Exception ignored) {
-            // The OCR reader will show the useful error if the file cannot be decoded.
-        }
 
         // Run slow image processing away from Swing's event thread so the window stays responsive.
         new SwingWorker<Board, Void>() {
@@ -196,8 +233,9 @@ public final class MainWindow extends JFrame {
             /** Updates Swing components after background processing finishes. */
             @Override
             protected void done() {
-                // Re-enable upload whether processing succeeds or fails.
+                // Re-enable upload and allow retrying the currently selected image.
                 upload.setEnabled(true);
+                solve.setEnabled(selectedFile != null);
                 try {
                     // Retrieve the worker result, show it, and report how many clues OCR found.
                     Board solved = get();
