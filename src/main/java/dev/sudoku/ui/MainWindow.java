@@ -31,6 +31,11 @@ import java.util.Optional;
 
 /** Main desktop window that coordinates image selection, OCR, solving, and result display. */
 public final class MainWindow extends JFrame {
+    /** Initial prompt shown before the user selects an image. */
+    private static final String INITIAL_PREVIEW_TEXT = "Choose a puzzle image to begin";
+    /** Initial status shown before processing begins. */
+    private static final String INITIAL_STATUS_TEXT = "Upload a clear image of a 9 × 9 Sudoku puzzle.";
+
     /** Abstraction keeps the window independent of a specific OCR implementation. */
     private final PuzzleReader reader = new TesseractPuzzleReader();
     /** Solver strategy is separate from UI and image recognition. */
@@ -38,15 +43,17 @@ public final class MainWindow extends JFrame {
     /** Component responsible only for displaying a 9-by-9 result board. */
     private final SudokuGrid grid = new SudokuGrid();
     /** Preview area displays the selected image or initial upload prompt. */
-    private final JLabel preview = new JLabel("Choose a puzzle image to begin", SwingConstants.CENTER);
+    private final JLabel preview = new JLabel(INITIAL_PREVIEW_TEXT, SwingConstants.CENTER);
     /** Status text reports what the user should do or what the app completed. */
-    private final JLabel status = new JLabel("Upload a clear image of a 9 × 9 Sudoku puzzle.");
+    private final JLabel status = new JLabel(INITIAL_STATUS_TEXT);
     /** Upload button selects and previews an image without starting OCR. */
     private final JButton upload = new JButton("  Upload puzzle image  ");
     /** Solve button starts OCR and solving after an image has been selected. */
     private final JButton solve = new JButton("Solve");
     /** Currently selected image, or null until the user chooses one. */
     private File selectedFile;
+    /** Button that restores the preview and solution panel to their initial state. */
+    private final JButton clear = new JButton("  Clear  ");
 
     /** Creates and lays out the main application window. */
     public MainWindow() {
@@ -108,11 +115,19 @@ public final class MainWindow extends JFrame {
         solve.addActionListener(event -> {
             if (selectedFile != null) process(selectedFile);
         });
-        // Place both actions in a row under the image preview.
+        // Style the reset action with a neutral color so upload remains the primary action.
+        clear.setFocusPainted(false);
+        clear.setFont(new Font("SansSerif", Font.BOLD, 14));
+        clear.setForeground(new Color(51, 65, 85));
+        clear.setBackground(new Color(226, 232, 240));
+        clear.setBorder(BorderFactory.createEmptyBorder(13, 18, 13, 18));
+        clear.addActionListener(event -> clearPuzzle());
+        // Place all image actions in a row under the preview.
         JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         buttonRow.setOpaque(false);
         buttonRow.add(upload);
         buttonRow.add(solve);
+        buttonRow.add(clear);
         left.add(preview, BorderLayout.CENTER);
         left.add(buttonRow, BorderLayout.SOUTH);
         content.add(left);
@@ -205,6 +220,8 @@ public final class MainWindow extends JFrame {
         // Prevent duplicate uploads and solve requests while OCR and search are running.
         upload.setEnabled(false);
         solve.setEnabled(false);
+        // Prevent reset while a worker could still add its result to the grid.
+        clear.setEnabled(false);
         // Clear a prior answer and report progress to the user.
         grid.clear();
         status.setText("Reading the puzzle and finding a solution…");
@@ -236,6 +253,7 @@ public final class MainWindow extends JFrame {
                 // Re-enable upload and allow retrying the currently selected image.
                 upload.setEnabled(true);
                 solve.setEnabled(selectedFile != null);
+                clear.setEnabled(true);
                 try {
                     // Retrieve the worker result, show it, and report how many clues OCR found.
                     Board solved = get();
@@ -250,5 +268,19 @@ public final class MainWindow extends JFrame {
                 }
             }
         }.execute();
+    }
+
+    /** Clears the current solution and selected image, disables Solve, and restores initial prompts. */
+    private void clearPuzzle() {
+        // Forget the selected image and disable Solve until another image is chosen.
+        selectedFile = null;
+        solve.setEnabled(false);
+        // Remove every displayed solution digit.
+        grid.clear();
+        // Remove the selected image and restore the initial preview prompt.
+        preview.setIcon(null);
+        preview.setText(INITIAL_PREVIEW_TEXT);
+        // Return the status label to its startup message.
+        status.setText(INITIAL_STATUS_TEXT);
     }
 }

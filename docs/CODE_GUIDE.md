@@ -44,6 +44,7 @@ entry point.
 3. `grid` owns the visual presentation of the answer.
 4. `preview`, `status`, and `upload` are the image preview, progress/result text, and image-selection action.
 5. `solve` starts OCR only after an image is selected; `selectedFile` stores that image until it is solved or replaced.
+6. `clear` restores the initial preview, selected-file, status, and solution-grid state.
 
 ### `MainWindow()`
 
@@ -52,8 +53,9 @@ entry point.
 2. The content pane and root panel establish the background, padding, and main `BorderLayout`.
 3. `title`, `subtitle`, and `heading` create a two-row heading and add it to the top of the root.
 4. `content` creates two equal columns for the puzzle image and solution.
-5. The left card receives the preview label and two styled actions. Upload calls `chooseImage()`;
-   Solve is disabled until a file is selected and then calls `process(selectedFile)`.
+5. The left card receives the preview label and three actions: Upload calls `chooseImage()`, Solve
+   calls `process(selectedFile)` and is enabled only after selection, and Clear calls
+   `clearPuzzle()`.
 6. The right card receives the `SudokuGrid` component.
 7. The status label is styled and added to the bottom of the root panel.
 
@@ -79,24 +81,29 @@ entry point.
    selected so Solve can report the OCR reader's error.
 4. Update the status text to tell the user that solving waits for a Solve click.
 
+### `clearPuzzle()`
+
+1. `grid.clear()` blanks all 81 solution cells.
+2. `selectedFile` is set to `null`, and Solve is disabled until another image is selected.
+3. `preview.setIcon(null)` removes the currently displayed photo.
+4. `preview.setText(INITIAL_PREVIEW_TEXT)` restores the initial upload prompt.
+5. `status.setText(INITIAL_STATUS_TEXT)` restores the startup status message.
+6. Clear is disabled while a background solve is active, so a worker cannot repopulate the grid
+   after a reset.
+
 ### `process(File file)`
 
-1. The upload and Solve buttons are disabled to prevent overlapping work.
+1. The Upload, Solve, and Clear buttons are disabled to prevent overlapping actions.
 2. The old solution is cleared and the status label reports progress.
-3. The selected image is loaded for preview only; a scaled copy is shown while OCR receives the
-   original file.
-4. The preview `catch` ignores display-only errors because the reader reports the useful input
-   error during processing.
-5. `SwingWorker` moves OCR and solving off Swing's event thread so the window remains responsive.
+3. `SwingWorker` moves OCR and solving off Swing's event thread so the window remains responsive.
    This worker starts only after the user clicks Solve.
-6. `doInBackground()` converts the file URI to a `Path`, reads a `Board`, records its clue count,
-   and asks the solver for a result.
-7. An empty `Optional` becomes an error because the recognized clues are invalid or unsolvable.
-8. On success, `done()` re-enables upload, retrieves the worker result, updates the grid, and
-   reports the recognized clue count.
-9. On failure, `done()` unwraps the background exception, updates the status, and displays a
-   warning dialog. Both buttons are re-enabled afterward so the user can retry or choose another
-   image.
+4. `doInBackground()` converts the selected file URI to a `Path`, reads a `Board`, records its clue
+   count, and asks the solver for a result.
+5. An empty `Optional` becomes an error because the recognized clues are invalid or unsolvable.
+6. On success, `done()` re-enables Upload and Clear, enables Solve for the selected image, retrieves
+   the worker result, updates the grid, and reports the recognized clue count.
+7. On failure, `done()` unwraps the background exception, updates the status, and displays a
+   warning dialog. The actions are re-enabled so the user can retry, clear, or choose another image.
 
 ## Image input: `PuzzleReader` and `TesseractPuzzleReader`
 
